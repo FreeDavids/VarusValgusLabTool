@@ -4,6 +4,10 @@ Portfolio project: real-time 2D knee valgus/varus analysis during squats,
 using the Android front camera + BlazePose (Unity Inference Engine).
 Unity 6000.6, URP, UI Toolkit, Input System. Target platform: Android.
 
+## Session protocol
+- At session start: read Docs/ROADMAP.md, summarize current status and next step, wait for approval.
+- At milestone end: update ROADMAP.md (status, decisions, notes) in the same commit.
+
 ## Workflow
 - NEVER modify files, packages or settings without explicit approval. Propose first, wait for OK.
 - Talk to the owner in Spanish; write code, comments and docs in English.

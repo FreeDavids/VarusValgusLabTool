@@ -1,0 +1,89 @@
+# Roadmap — VarusValgusLabTool
+
+## Current status
+- **Last completed:** Step 0 — Project setup (commit 7e68543)
+- **Next:** Step 1 — Core biomechanics + tests
+- **Blockers / notes:** —
+
+## Decisions log
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-10 | Android only | Owner's device; iOS needs a Mac |
+| 2026-12-10 | BlazePose via Unity Inference Engine 2.6.1 | 33 landmarks + visibility, heel/foot points, official Unity sample, no native plugins |
+| 2026-12-10 | UI Toolkit (+ Painter2D for skeleton) | Modern Unity UI system |
+| 2026-12-10 | Git + GitHub (LFS for models/media) | Recruiter visibility |
+| 2026-12-10 | Session export postponed to Step 9 | Focus on core first |
+| 2026-12-10 | Graphics APIs: Vulkan + GLES3 fallback | GPU inference; compatibility |
+
+## Steps
+
+### Step 0 — Project setup ✅
+Git + LFS, unused packages removed, Inference Engine added, Android player
+settings (IL2CPP, ARM64, portrait, API 26+), CLAUDE.md, README.
+
+### Step 1 — Core biomechanics + tests ⏳
+**Goal:** pure C# domain logic, fully unit-tested, independent of Unity.
+- `_Project/Scripts/Core` asmdef (`noEngineReferences: true`), Tests/EditMode asmdef.
+- Landmark/pose data types (`Landmark`, `PoseFrame`, `LegSide`).
+- FPPA (femur vs tibia angle) with valgus(+)/varus(−) sign per leg.
+- Hip/knee/ankle distances, KASR, normalization by hip width.
+- One Euro Filter; confidence gating.
+- Docs/metrics.md with formulas, sign convention and references.
+
+**Done when:** all EditMode tests pass (hand-calculated + edge cases).
+
+### Step 2 — Capture
+**Goal:** frames from camera or video behind `ICameraSource`.
+- `VideoFileSource` (VideoPlayer) for Editor development and tests.
+- `WebCamSource` (front camera), handling rotation and mirroring.
+- Main scene + UI Toolkit document showing the feed full-screen.
+
+**Done when:** test clip and webcam both display correctly in Editor.
+
+### Step 3 — BlazePose integration
+**Goal:** landmarks from frames behind `IPoseEstimator`.
+- Import BlazePose detector + landmarker ONNX + anchors (LFS).
+- Two-stage pipeline (detection → ROI → landmarks), GPUCompute backend, async readback.
+- Debug overlay drawing raw landmarks.
+
+**Done when:** landmarks track the subject on the test clip; no per-frame allocations; tensors disposed.
+
+### Step 4 — Live metrics pipeline
+**Goal:** end-to-end real-time metrics on screen.
+- Preprocessing: model coords → normalized image coords, un-mirroring, One Euro filtering.
+- Composition root in App wiring Capture → Pose → Core → UI.
+- Skeleton overlay (hip-knee-ankle) colored by status; live FPPA per knee; metrics panel.
+- Thresholds ScriptableObject in `_Project/Settings`.
+
+**Done when:** live overlay works on test clip and webcam in Editor.
+
+### Step 5 — Squat session
+**Goal:** understand the movement, not just single frames.
+- State machine: Setup → Calibration → Ready → Descending → Bottom → Ascending → Summary.
+- Standing calibration (baseline FPPA, reference hip height).
+- Rep counting; worst FPPA per rep; evaluation at max depth.
+
+**Done when:** reps and per-rep results are correct on test clips (PlayMode test).
+
+### Step 6 — Feedback & setup checks
+**Goal:** actionable, non-flickering guidance.
+- Rule engine with hysteresis/minimum duration ("Left knee caving in", …).
+- Setup checks: full body in frame, phone vertical (gravity sensor), subject facing camera (hip-width check), distance.
+- Disclaimer screen (not a medical device).
+
+**Done when:** alerts behave correctly on clips with good/bad form.
+
+### Step 7 — Android build & performance
+**Goal:** runs well on a real device.
+- Camera permission flow, build & deploy to device.
+- Profile: target 30 fps on mid-range; fallback to inference every other frame + interpolation.
+
+**Done when:** stable 30 fps (or documented trade-off) on owner's phone.
+
+### Step 8 — Portfolio polish
+- README with demo GIF, architecture diagram, feature list.
+- Docs/architecture.md, Docs/metrics.md, Docs/ai-usage.md.
+- License (MIT), GitHub topics, release APK.
+
+### Step 9 — Session export (later)
+- Export per-rep metrics and time series to JSON/CSV.
