@@ -2,8 +2,8 @@
 
 ## Current status
 - **Last completed:** Step 0 — Project setup (commits 7e68543 → f02551d)
-- **In progress:** Step 1 — Core biomechanics + tests (scaffolding done, domain code not started)
-- **Next action:** Step 1 — define Core data types (`Landmark`, `PoseFrame`, `LegSide`), then FPPA + tests
+- **In progress:** Step 1 — Core biomechanics + tests (data types done)
+- **Next action:** Step 1 — FPPA (femur vs tibia angle) with valgus(+)/varus(−) sign per leg + tests
 - **Blockers / notes:**
   - Unity console clean (0 errors, 0 warnings) as of 2026-12-10.
   - `Assets/Scenes/SampleScene.unity` is still the template scene; replace it with `_Project/Scenes/Main.unity` in Step 2.
@@ -20,6 +20,8 @@
 | 2026-12-10 | Graphics APIs: Vulkan + GLES3 fallback | GPU inference; compatibility |
 | 2026-12-10 | Unused built-in modules removed, incl. uGUI (kept: uielements, video, imageconversion, androidjni, jsonserialize, imgui, unitywebrequest) | Smaller build, cleaner project; UI Toolkit only |
 | 2026-12-10 | Code/docs in English, conversation in Spanish | International portfolio |
+| 2026-12-10 | Model-agnostic `BodyLandmark` enum (12 points) in Core; Pose layer maps BlazePose indices onto it | Core stays independent of the pose model |
+| 2026-12-10 | `PoseFrame` is a reusable class with a preallocated array; `Landmark` is a 2D readonly struct | Zero per-frame allocations; frontal-plane analysis only, model depth unreliable |
 
 ## Steps
 
@@ -31,7 +33,7 @@ settings (IL2CPP, ARM64, portrait, API 26+), CLAUDE.md, README, ROADMAP.
 **Goal:** pure C# domain logic, fully unit-tested, independent of Unity.
 - [x] Folder structure under `Assets/_Project` (commit 8a2ae00).
 - [x] `VarusValgus.Core` asmdef (`noEngineReferences: true`) and `VarusValgus.Core.Tests.EditMode` asmdef + smoke test `AssemblySetupTests` (commit 4bf5bc6).
-- [ ] Landmark/pose data types (`Landmark`, `PoseFrame`, `LegSide`).
+- [x] Landmark/pose data types (`Landmark`, `BodyLandmark`, `PoseFrame`, `LegSide`) + `PoseFrameTests`.
 - [ ] FPPA (femur vs tibia angle) with valgus(+)/varus(−) sign per leg.
 - [ ] Hip/knee/ankle distances, KASR, normalization by hip width.
 - [ ] One Euro Filter; confidence gating.
