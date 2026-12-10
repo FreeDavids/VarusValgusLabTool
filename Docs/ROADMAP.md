@@ -1,9 +1,13 @@
 # Roadmap — VarusValgusLabTool
 
 ## Current status
-- **Last completed:** Step 0 — Project setup (commit 7e68543)
-- **Next:** Step 1 — Core biomechanics + tests
-- **Blockers / notes:** —
+- **Last completed:** Step 0 — Project setup (commits 7e68543 → f02551d)
+- **In progress:** Step 1 — Core biomechanics + tests (scaffolding done, domain code not started)
+- **Next action:** Step 1 — define Core data types (`Landmark`, `PoseFrame`, `LegSide`), then FPPA + tests
+- **Blockers / notes:**
+  - Unity console clean (0 errors, 0 warnings) as of 2026-12-10.
+  - `Assets/Scenes/SampleScene.unity` is still the template scene; replace it with `_Project/Scenes/Main.unity` in Step 2.
+  - Folders contain `.gitkeep` placeholders; delete each one when the folder gets real content.
 
 ## Decisions log
 | Date | Decision | Reason |
@@ -14,21 +18,24 @@
 | 2026-12-10 | Git + GitHub (LFS for models/media) | Recruiter visibility |
 | 2026-12-10 | Session export postponed to Step 9 | Focus on core first |
 | 2026-12-10 | Graphics APIs: Vulkan + GLES3 fallback | GPU inference; compatibility |
+| 2026-12-10 | Unused built-in modules removed, incl. uGUI (kept: uielements, video, imageconversion, androidjni, jsonserialize, imgui, unitywebrequest) | Smaller build, cleaner project; UI Toolkit only |
+| 2026-12-10 | Code/docs in English, conversation in Spanish | International portfolio |
 
 ## Steps
 
 ### Step 0 — Project setup ✅
 Git + LFS, unused packages removed, Inference Engine added, Android player
-settings (IL2CPP, ARM64, portrait, API 26+), CLAUDE.md, README.
+settings (IL2CPP, ARM64, portrait, API 26+), CLAUDE.md, README, ROADMAP.
 
 ### Step 1 — Core biomechanics + tests ⏳
 **Goal:** pure C# domain logic, fully unit-tested, independent of Unity.
-- `_Project/Scripts/Core` asmdef (`noEngineReferences: true`), Tests/EditMode asmdef.
-- Landmark/pose data types (`Landmark`, `PoseFrame`, `LegSide`).
-- FPPA (femur vs tibia angle) with valgus(+)/varus(−) sign per leg.
-- Hip/knee/ankle distances, KASR, normalization by hip width.
-- One Euro Filter; confidence gating.
-- Docs/metrics.md with formulas, sign convention and references.
+- [x] Folder structure under `Assets/_Project` (commit 8a2ae00).
+- [x] `VarusValgus.Core` asmdef (`noEngineReferences: true`) and `VarusValgus.Core.Tests.EditMode` asmdef + smoke test `AssemblySetupTests` (commit 4bf5bc6).
+- [ ] Landmark/pose data types (`Landmark`, `PoseFrame`, `LegSide`).
+- [ ] FPPA (femur vs tibia angle) with valgus(+)/varus(−) sign per leg.
+- [ ] Hip/knee/ankle distances, KASR, normalization by hip width.
+- [ ] One Euro Filter; confidence gating.
+- [ ] Docs/metrics.md with formulas, sign convention and references.
 
 **Done when:** all EditMode tests pass (hand-calculated + edge cases).
 
