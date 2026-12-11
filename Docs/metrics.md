@@ -216,6 +216,70 @@ that is a setup check (Step 6).
 
 ---
 
+## 3. Temporal filtering (1€ filter) and confidence gating
+
+### 3.1 Why the 1€ filter
+
+Raw landmarks jitter from frame to frame. A fixed low-pass filter trades jitter
+against lag. The 1€ filter [R11] adapts its cutoff to the signal speed: a low
+cutoff at rest (little jitter while the subject holds a position), a higher one
+in motion (little lag while descending or ascending). MediaPipe uses the same
+filter for its pose landmarks [R12].
+
+### 3.2 Algorithm (per scalar signal)
+
+For each sample `x` at time `t`, with `Te = t − t_prev` (actual elapsed time,
+so variable frame rates are handled):
+
+```
+α(fc)   = 1 / (1 + τ/Te),   τ = 1 / (2π·fc)
+
+dx      = (x − x̂_prev) / Te                     raw speed
+dx̂     = dx̂_prev + α(dcutoff) · (dx − dx̂_prev)  smoothed speed
+fc      = minCutoff + β · |dx̂| · valueScale
+x̂      = x̂_prev + α(fc) · (x − x̂_prev)
+```
+
+- First sample: returned unfiltered, speed initialised to 0 (as in the
+  reference implementation [R11]).
+- Non-increasing timestamp or `NaN` sample: ignored, state unchanged.
+
+### 3.3 Applying it to pose frames (`PoseFrameFilter`)
+
+- One filter per landmark axis (12 landmarks × 2 axes), applied to the
+  positions **before** any metric is computed, so FPPA and KASR come from the
+  same smoothed skeleton.
+- Filtering runs in **isotropic space** (see "Aspect-ratio correction"), so
+  both axes share the same speed units.
+- **Size normalization:** `valueScale = 1 / objectSize`, where `objectSize`
+  is the largest side of the bounding box of the visible landmarks. The speed is
+  then measured in object sizes per second, so `β` does not depend on how far
+  the subject stands from the camera. MediaPipe does the same with the largest
+  side of its region of interest [R12]. Fewer than two distinct visible
+  landmarks: the frame is left unchanged.
+- **Confidence gating:** a landmark below the visibility threshold is left
+  untouched and does **not** update its filter (bad data never enters the
+  state). If it stays invisible longer than `maxGapSeconds`, its filter is
+  reset so a stale value is not dragged in.
+- A change of aspect ratio (e.g. camera rotation) resets all filters.
+- Visibility values are not smoothed (MediaPipe applies a separate EMA to them;
+  not needed while gating uses a simple threshold).
+
+### 3.4 Parameters
+
+Core has **no default values**: `minCutoff`, `β`, `dcutoff`, the visibility
+threshold and `maxGapSeconds` come from the thresholds ScriptableObject
+(Step 4), where each value is justified. Starting points:
+
+| Source | minCutoff | β | dcutoff | Notes |
+|---|---|---|---|---|
+| Authors' tuning procedure [R11] | 1 Hz | 0 | 1 Hz | Lower minCutoff until jitter at rest is acceptable, then raise β until lag in fast motion is acceptable. |
+| MediaPipe pose landmarks [R12] | 0.05 Hz | 80 | 1 Hz | Values scaled by 1 / ROI size. Our object size is the landmark bounding box (smaller than MediaPipe's padded ROI), so β is not directly transferable. |
+
+Final values are to be tuned on the test clips (Step 4).
+
+---
+
 ## References
 
 - **[R1]** Willson JD, Davis IS. *Utility of the frontal plane projection angle in
@@ -249,3 +313,12 @@ that is a setup check (Step 6).
 - **[R10]** Football players' drop-jump study reporting KASR by sex (patella
   centre / great toes). Knee Surg Sports Traumatol Arthrosc. 2019.
   doi:10.1007/s00167-019-05747-1
+- **[R11]** Casiez G, Roussel N, Vogel D. *1€ Filter: A Simple Speed-based
+  Low-pass Filter for Noisy Input in Interactive Systems.* CHI '12, pp. 2527–2530.
+  doi:10.1145/2207676.2208639. Reference implementation:
+  https://github.com/casiez/OneEuroFilter
+- **[R12]** MediaPipe pose landmark filtering configuration
+  (`mediapipe/modules/pose_landmark/pose_landmark_filtering.pbtxt`) and
+  `LandmarksSmoothingCalculatorOptions`
+  (`mediapipe/calculators/util/landmarks_smoothing_calculator.proto`),
+  https://github.com/google-ai-edge/mediapipe

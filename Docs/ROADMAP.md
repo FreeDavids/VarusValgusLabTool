@@ -1,9 +1,9 @@
 # Roadmap — VarusValgusLabTool
 
 ## Current status
-- **Last completed:** Step 0 — Project setup (commits 7e68543 → f02551d)
-- **In progress:** Step 1 — Core biomechanics + tests (data types, FPPA, separation metrics done)
-- **Next action:** Step 1 — One Euro Filter + confidence gating + tests
+- **Last completed:** Step 1 — Core biomechanics + tests (commits b733ba7 → this commit)
+- **In progress:** —
+- **Next action:** Step 2 — Capture: `ICameraSource`, `VideoFileSource`, main scene
 - **Blockers / notes:**
   - Unity console clean (0 errors, 0 warnings) as of 2026-12-10.
   - `Assets/Scenes/SampleScene.unity` is still the template scene; replace it with `_Project/Scenes/Main.unity` in Step 2.
@@ -25,6 +25,7 @@
 | 2026-12-11 | FPPA defined as a keypoint-based 2D approximation of the mechanical axis (not HKA, not AFT); thresholds applied to ΔFPPA vs standing calibration | BlazePose hip keypoint ≠ femoral head centre or ASIS; MediaPipe absolute valgus biased ~19° vs Vicon but change agrees (Asaeda 2024). See Docs/metrics.md |
 | 2026-12-11 | Geometry computed in isotropic space (x × width/height); `PoseFrame` carries `AspectRatio` | Normalized x/y have different scales on non-square images (on 9:16 portrait a true 10° FPPA would read ≈17.4°) |
 | 2026-12-11 | KASR is the primary separation metric; knee separation / hip width is secondary; Euclidean distances; thresholds on change from calibration | Knee separation alone is dominated by hip angle and stance width (Sigward 2011); KASR accounts for foot position (Mizner 2012); no consensus KASR cut-off |
+| 2026-12-11 | 1€ filter on landmarks (isotropic space, speed scaled by 1 / landmark bounding-box size), gated by visibility with reset after a max gap; no parameter defaults in Core | Adaptive jitter/lag trade-off (Casiez 2012); size scaling as in MediaPipe makes β distance-independent; parameters tuned in Step 4 settings |
 
 ## Steps
 
@@ -32,15 +33,15 @@
 Git + LFS, unused packages removed, Inference Engine added, Android player
 settings (IL2CPP, ARM64, portrait, API 26+), CLAUDE.md, README, ROADMAP.
 
-### Step 1 — Core biomechanics + tests ⏳
+### Step 1 — Core biomechanics + tests ✅
 **Goal:** pure C# domain logic, fully unit-tested, independent of Unity.
 - [x] Folder structure under `Assets/_Project` (commit 8a2ae00).
 - [x] `VarusValgus.Core` asmdef (`noEngineReferences: true`) and `VarusValgus.Core.Tests.EditMode` asmdef + smoke test `AssemblySetupTests` (commit 4bf5bc6).
 - [x] Landmark/pose data types (`Landmark`, `BodyLandmark`, `PoseFrame`, `LegSide`) + `PoseFrameTests`.
 - [x] FPPA (femur vs tibia angle) with valgus(+)/varus(−) sign per leg — `FppaCalculator` + `FppaCalculatorTests`.
 - [x] Hip/knee/ankle distances, KASR, normalization by hip width — `SeparationMetrics` + `SeparationMetricsTests`.
-- [ ] One Euro Filter; confidence gating.
-- [ ] Docs/metrics.md with formulas, sign convention and references (FPPA and separation sections done; extend per metric).
+- [x] One Euro Filter; confidence gating — `OneEuroFilter`, `PoseFrameFilter` + tests.
+- [x] Docs/metrics.md with formulas, sign convention and references (FPPA, separation, filtering).
 
 **Done when:** all EditMode tests pass (hand-calculated + edge cases).
 
