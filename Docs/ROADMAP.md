@@ -1,11 +1,14 @@
 # Roadmap — VarusValgusLabTool
 
 ## Current status
-- **Last completed:** Step 1 — Core biomechanics + tests (commits b733ba7 → this commit)
-- **In progress:** —
-- **Next action:** Step 2 — Capture: `ICameraSource`, `VideoFileSource`, main scene
+- **Last completed:** Step 1 — Core biomechanics + tests (commits b733ba7 → b383ea5)
+- **In progress:** Step 2 — Capture (2b webcam source done)
+- **Next action:** Step 2a — `VideoFileSource` + PlayMode test, **blocked until the owner records the test clips**
 - **Blockers / notes:**
-  - Unity console clean (0 errors, 0 warnings) as of 2026-12-10.
+  - Unity console clean (0 errors, 0 warnings) as of 2026-12-11.
+  - **Waiting for test clips** (owner): 3 clips (good squat, valgus, varus), rear camera, portrait, phone on a fixed support at hip height 2–3 m away, 1080p 30 fps H.264 ("most compatible"), no HDR, full body in frame, ~3 s standing still then 3–5 reps.
+  - Tests run from the CLI: `unity command test run --mode editor --filter <assembly> --filter-type assembly`. Hardware tests are opt-in: set `SessionState` `VarusValgus.RunHardwareTests` to true, then run PlayMode with `--async-tests true` and poll `unity command test status`.
+  - Webcam mirroring not verified yet (orientation OK, 1280×720 on the owner's PC webcam): check with a raised right hand / text in 2c.
   - `Assets/Scenes/SampleScene.unity` is still the template scene; replace it with `_Project/Scenes/Main.unity` in Step 2.
   - Folders contain `.gitkeep` placeholders; delete each one when the folder gets real content.
 
@@ -26,6 +29,9 @@
 | 2026-12-11 | Geometry computed in isotropic space (x × width/height); `PoseFrame` carries `AspectRatio` | Normalized x/y have different scales on non-square images (on 9:16 portrait a true 10° FPPA would read ≈17.4°) |
 | 2026-12-11 | KASR is the primary separation metric; knee separation / hip width is secondary; Euclidean distances; thresholds on change from calibration | Knee separation alone is dominated by hip angle and stance width (Sigward 2011); KASR accounts for foot position (Mizner 2012); no consensus KASR cut-off |
 | 2026-12-11 | 1€ filter on landmarks (isotropic space, speed scaled by 1 / landmark bounding-box size), gated by visibility with reset after a max gap; no parameter defaults in Core | Adaptive jitter/lag trade-off (Casiez 2012); size scaling as in MediaPipe makes β distance-independent; parameters tuned in Step 4 settings |
+| 2026-12-11 | Camera sources deliver upright, un-mirrored frames (GPU blit with a CPU-computed, unit-tested UV transform) | Pose and UI never handle device rotation/mirroring; matches the Core "after un-mirroring" convention; one cheap blit per frame |
+| 2026-12-11 | Preview mirrored (selfie view) only for front-facing cameras; analysis always un-mirrored | Natural for a user watching themselves; mirroring is purely visual in the UI |
+| 2026-12-11 | Consumers poll `ICameraSource.FrameIndex` instead of events; Pose receives a `Texture`, not an `ICameraSource` | No per-frame allocations, no duplicate inference when render fps > camera fps; Pose stays independent of Capture (wired in App) |
 
 ## Steps
 
@@ -47,9 +53,10 @@ settings (IL2CPP, ARM64, portrait, API 26+), CLAUDE.md, README, ROADMAP.
 
 ### Step 2 — Capture
 **Goal:** frames from camera or video behind `ICameraSource`.
-- `VideoFileSource` (VideoPlayer) for Editor development and tests.
-- `WebCamSource` (front camera), handling rotation and mirroring.
-- Main scene + UI Toolkit document showing the feed full-screen.
+- [x] 2b: `VarusValgus.Capture` asmdef, `ICameraSource`, `FrameOrientation` + `OrientBlit` shader + `OrientedFrameBlitter`, `WebCamSource`; EditMode `FrameOrientationTests`, opt-in PlayMode `WebCamSourceHardwareTests`.
+- [ ] 2a: `VideoFileSource` (VideoPlayer) + deterministic PlayMode test with the recorded clips (blocked: clips).
+- [ ] 2c: Main scene + UI Toolkit view showing the feed full-screen (selfie mirror for front camera) + `AppBootstrap`; remove SampleScene, set Build Settings (needs approval: ProjectSettings).
+- [ ] 2d: `Docs/architecture.md`; close Step 2.
 
 **Done when:** test clip and webcam both display correctly in Editor.
 
