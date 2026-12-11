@@ -26,7 +26,7 @@ namespace VarusValgus.Core.Tests
         [Test]
         public void Set_ThenGet_ReturnsSameLandmark()
         {
-            var frame = new PoseFrame();
+            var frame = new PoseFrame(1f);
             var landmark = new Landmark(new Vector2(0.25f, 0.75f), 0.9f);
 
             frame.Set(BodyLandmark.LeftKnee, landmark);
@@ -39,7 +39,7 @@ namespace VarusValgus.Core.Tests
         [Test]
         public void Set_DoesNotAffectOtherLandmarks()
         {
-            var frame = new PoseFrame();
+            var frame = new PoseFrame(1f);
 
             frame.Set(BodyLandmark.LeftKnee, new Landmark(new Vector2(0.5f, 0.5f), 1f));
 
@@ -50,7 +50,7 @@ namespace VarusValgus.Core.Tests
         [Test]
         public void Set_OverwritesPreviousValue()
         {
-            var frame = new PoseFrame();
+            var frame = new PoseFrame(1f);
 
             frame.Set(BodyLandmark.RightAnkle, new Landmark(new Vector2(0.1f, 0.1f), 0.2f));
             frame.Set(BodyLandmark.RightAnkle, new Landmark(new Vector2(0.3f, 0.4f), 0.8f));
@@ -64,7 +64,7 @@ namespace VarusValgus.Core.Tests
         [TestCase(0.51f, true)]
         public void IsVisible_ComparesAgainstThresholdInclusively(float visibility, bool expected)
         {
-            var frame = new PoseFrame();
+            var frame = new PoseFrame(1f);
             frame.Set(BodyLandmark.LeftHip, new Landmark(new Vector2(0.5f, 0.5f), visibility));
 
             Assert.AreEqual(expected, frame.IsVisible(BodyLandmark.LeftHip, 0.5f));
@@ -73,7 +73,7 @@ namespace VarusValgus.Core.Tests
         [Test]
         public void NewFrame_LandmarksAreNotVisibleForPositiveThreshold()
         {
-            var frame = new PoseFrame();
+            var frame = new PoseFrame(1f);
 
             Assert.IsFalse(frame.IsVisible(BodyLandmark.LeftHip, 0.01f));
         }
@@ -82,7 +82,7 @@ namespace VarusValgus.Core.Tests
         [TestCase(PoseFrame.LandmarkCount)]
         public void UndefinedLandmark_Throws(int rawId)
         {
-            var frame = new PoseFrame();
+            var frame = new PoseFrame(1f);
             var id = (BodyLandmark)rawId;
 
             Assert.Throws<ArgumentOutOfRangeException>(() => frame.Get(id));
@@ -93,9 +93,30 @@ namespace VarusValgus.Core.Tests
         [Test]
         public void Timestamp_RoundTrips()
         {
-            var frame = new PoseFrame { Timestamp = 12.345 };
+            var frame = new PoseFrame(1f) { Timestamp = 12.345 };
 
             Assert.AreEqual(12.345, frame.Timestamp);
+        }
+
+        [Test]
+        public void AspectRatio_FromConstructor_IsStored()
+        {
+            var frame = new PoseFrame(9f / 16f);
+
+            Assert.AreEqual(0.5625f, frame.AspectRatio);
+        }
+
+        [TestCase(0f)]
+        [TestCase(-1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void InvalidAspectRatio_Throws(float aspectRatio)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new PoseFrame(aspectRatio));
+
+            var frame = new PoseFrame(1f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => frame.AspectRatio = aspectRatio);
+            Assert.AreEqual(1f, frame.AspectRatio);
         }
     }
 }

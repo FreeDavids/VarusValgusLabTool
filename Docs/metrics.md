@@ -15,6 +15,26 @@ Each formula here has matching EditMode tests.
 - Left/Right always refer to the **subject's anatomical side**.
 - Angles are in **degrees**.
 
+### Aspect-ratio correction (isotropic space)
+
+Normalized coordinates divide x by the image **width** and y by the image
+**height**. On a non-square image (e.g. 9:16 portrait) one unit of x and one
+unit of y are different physical lengths, so angles and distances measured
+directly on normalized coordinates are distorted. Example: on a 9:16 image a
+true 45° angle with equal horizontal and vertical offsets reads as
+atan(16/9) ≈ 60.6°.
+
+All geometry is therefore computed in **isotropic space**, expressed in image
+heights:
+
+```
+iso = (x · aspectRatio, y)        aspectRatio = imageWidth / imageHeight
+```
+
+Implemented by `ImageSpace.ToIsotropic`; the aspect ratio travels with each
+frame in `PoseFrame.AspectRatio`. Segments shorter than `ImageSpace.MinLength`
+(1e-6 image heights, a numerical tolerance) are treated as degenerate.
+
 ---
 
 ## 1. Frontal Plane Projection Angle (FPPA)
@@ -48,7 +68,8 @@ approximation of the mechanical axis**:
 
 ### 1.2 Formula
 
-Given the hip `H`, knee `K` and ankle `A` of one leg:
+Given the hip `H`, knee `K` and ankle `A` of one leg, in isotropic space
+(see "Aspect-ratio correction"):
 
 ```
 femur = K − H
@@ -91,8 +112,9 @@ When `cross = 0` (collinear points) the leg is straight and FPPA = 0°.
 | Case | Result | Reason |
 |---|---|---|
 | Collinear hip, knee, ankle | 0° | No deviation from the line. |
-| Femur or tibia length < 1e-6 (normalized units) | `NaN` | The angle is undefined; the frame is not evaluable. `NaN` instead of an exception because this runs on the per-frame hot path. |
+| Femur or tibia length < `ImageSpace.MinLength` (isotropic units) | `NaN` | The angle is undefined; the frame is not evaluable. `NaN` instead of an exception because this runs on the per-frame hot path. |
 | Any input is `NaN` | `NaN` | Propagates naturally. |
+| Aspect ratio not finite and positive | `NaN` | Geometry cannot be corrected. |
 | Landmark visibility below threshold | not evaluated | Gated by the caller with `PoseFrame.IsVisible`. |
 
 ### 1.5 Use relative values (ΔFPPA), not absolute ones

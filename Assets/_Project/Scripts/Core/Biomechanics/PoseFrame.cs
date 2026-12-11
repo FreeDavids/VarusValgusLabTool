@@ -16,9 +16,37 @@ namespace VarusValgus.Core
         public const int LandmarkCount = 12;
 
         private readonly Landmark[] _landmarks = new Landmark[LandmarkCount];
+        private float _aspectRatio;
+
+        /// <summary>Creates an empty frame for an image with the given aspect ratio.</summary>
+        /// <param name="aspectRatio">Image width divided by image height.</param>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="aspectRatio"/> is not finite and positive.</exception>
+        public PoseFrame(float aspectRatio)
+        {
+            AspectRatio = aspectRatio;
+        }
 
         /// <summary>Capture time of the frame, in seconds. Used by time-based filters.</summary>
         public double Timestamp { get; set; }
+
+        /// <summary>
+        /// Image width divided by image height. Needed to measure angles and distances
+        /// correctly, because normalized x and y have different scales on non-square images.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">The value is not finite and positive.</exception>
+        public float AspectRatio
+        {
+            get => _aspectRatio;
+            set
+            {
+                if (!ImageSpace.IsValidAspectRatio(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "Aspect ratio must be finite and positive.");
+                }
+
+                _aspectRatio = value;
+            }
+        }
 
         /// <summary>Returns the stored landmark.</summary>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="id"/> is not a defined landmark.</exception>

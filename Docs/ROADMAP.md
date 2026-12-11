@@ -23,6 +23,7 @@
 | 2026-12-10 | Model-agnostic `BodyLandmark` enum (12 points) in Core; Pose layer maps BlazePose indices onto it | Core stays independent of the pose model |
 | 2026-12-10 | `PoseFrame` is a reusable class with a preallocated array; `Landmark` is a 2D readonly struct | Zero per-frame allocations; frontal-plane analysis only, model depth unreliable |
 | 2026-12-11 | FPPA defined as a keypoint-based 2D approximation of the mechanical axis (not HKA, not AFT); thresholds applied to ΔFPPA vs standing calibration | BlazePose hip keypoint ≠ femoral head centre or ASIS; MediaPipe absolute valgus biased ~19° vs Vicon but change agrees (Asaeda 2024). See Docs/metrics.md |
+| 2026-12-11 | Geometry computed in isotropic space (x × width/height); `PoseFrame` carries `AspectRatio` | Normalized x/y have different scales on non-square images (on 9:16 portrait a true 10° FPPA would read ≈17.4°) |
 
 ## Steps
 

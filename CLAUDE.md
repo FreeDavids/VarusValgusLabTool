@@ -25,6 +25,7 @@ Unity 6000.6, URP, UI Toolkit, Input System. Target platform: Android.
 
 ## Domain conventions
 - Landmarks: normalized image coordinates (0..1), origin top-left, x right, y down — after un-mirroring.
+- Angles and distances are computed in isotropic space: convert with `ImageSpace.ToIsotropic` (x × width/height) first. Never measure geometry directly on normalized coordinates.
 - Left/Right always means the SUBJECT's anatomical side, never screen side.
 - Angles in degrees in public APIs. FPPA sign: valgus = positive, varus = negative.
 - Distances are normalized by hip width (scale-invariant).
