@@ -142,6 +142,80 @@ Calibration is implemented in Step 5 (squat session).
 
 ---
 
+## 2. Separation metrics (bilateral)
+
+### 2.1 Overview
+
+Three dimensionless metrics describe how far apart the knees and ankles are,
+independent of the subject's distance to the camera. All distances are
+**Euclidean, in isotropic space** (image heights).
+
+| Metric | Formula | Role |
+|---|---|---|
+| Hip width | `‖Lhip − Rhip‖` | Normalization denominator |
+| Normalized knee separation | `‖Lknee − Rknee‖ / hipWidth` | Secondary |
+| Normalized ankle separation (stance width) | `‖Lankle − Rankle‖ / hipWidth` | Context for the above |
+| **KASR** | `‖Lknee − Rknee‖ / ‖Lankle − Rankle‖` | **Primary separation metric** |
+
+These metrics are **bilateral**: they cannot tell which knee moves medially.
+Per-leg feedback relies on the FPPA (§1).
+
+### 2.2 Hip width
+
+The BlazePose hip keypoints are **not** the greater trochanters used in the
+literature [R9]; they are probably more medial, so our hip width is not
+comparable to a published intertrochanteric distance. It is used only as an
+internal scale reference.
+
+**Euclidean vs horizontal distance.** The literature measures mediolateral
+(horizontal) separation. We use the Euclidean distance because it is invariant
+to camera roll (a slightly tilted phone); for a level, symmetric subject both
+are equal. Phone tilt is checked separately in Step 6.
+
+### 2.3 Normalized knee and ankle separation
+
+Knee separation normalized by intertrochanteric distance predicts knee
+abduction during a drop land, but it is **strongly related to the hip
+frontal-plane angle and to stance width**, so it must not be read as knee
+abduction on its own [R9]. It is computed and shown as a secondary value,
+always together with the normalized ankle separation (stance width).
+
+### 2.4 Knee-to-Ankle Separation Ratio (KASR)
+
+```
+KASR = kneeSeparation / ankleSeparation
+```
+
+- `KASR = 1`: knees directly above the ankles.
+- `KASR < 1`: knees medial to the ankles (valgus pattern).
+- `KASR > 1`: knees lateral to the ankles.
+
+KASR accounts for foot position, which plain knee separation does not. During a
+drop vertical jump it explained more variance of 3D knee abduction angle
+(r² ≈ 0.35) and knee abduction moment (r² ≈ 0.39) than the FPPA (r² ≈ 0.15),
+in female athletes [R8].
+
+**No consensus cut-off exists.** Published mean values differ widely between
+tasks, populations and landmark choices (e.g. ~0.76 in one drop-jump sample;
+1.07–1.10 in football players measured at the patella and great toes [R10]).
+As with the FPPA, thresholds are applied to the **change from the standing
+calibration** (Step 5), not to the absolute value.
+
+### 2.5 Edge cases
+
+| Case | Result | Reason |
+|---|---|---|
+| Hip width < `ImageSpace.MinLength` | `NaN` (normalized separations) | Denominator undefined; typically the subject is side-on. |
+| Ankle separation < `ImageSpace.MinLength` | `NaN` (KASR) | Denominator undefined (feet together or overlapping). |
+| Knee separation = 0 | `KASR = 0` | Valid extreme pose (knees touching), not degenerate. |
+| Aspect ratio invalid or any input `NaN` | `NaN` | Geometry cannot be computed. |
+
+Crossed knees cannot be distinguished from separated knees, because distances
+are unsigned. A subject turned side-on shrinks the apparent hip width; detecting
+that is a setup check (Step 6).
+
+---
+
 ## References
 
 - **[R1]** Willson JD, Davis IS. *Utility of the frontal plane projection angle in
@@ -165,3 +239,13 @@ Calibration is implemented in Step 5 (squat session).
 - **[R7]** Needham L et al. *The accuracy of several pose estimation methods for 3D
   joint centre localisation.* Sci Rep. 2021. PMC8526586.
   (OpenPose, AlphaPose, DeepLabCut — not BlazePose.)
+- **[R8]** Mizner RL, et al. *Comparison of 2-dimensional measurement techniques
+  for predicting knee angle and moment during a drop vertical jump.* 2012.
+  (Primary source not read in full; figures from abstract and secondary reports.)
+- **[R9]** Sigward SM, et al. *Knee separation distance and lower
+  extremity kinematics during a drop land: implications for clinical screening.*
+  J Athl Train. 2011;46(5):471. PMID 22488133.
+  Markers: greater trochanters, lateral femoral epicondyles, lateral malleoli.
+- **[R10]** Football players' drop-jump study reporting KASR by sex (patella
+  centre / great toes). Knee Surg Sports Traumatol Arthrosc. 2019.
+  doi:10.1007/s00167-019-05747-1
