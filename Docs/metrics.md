@@ -1,0 +1,145 @@
+# Metrics — definitions, formulas and references
+
+This document defines every biomechanical metric computed in `VarusValgus.Core`.
+Each formula here has matching EditMode tests.
+
+> **Disclaimer:** VarusValgusLabTool is a screening/demo tool, **not a medical device**.
+> None of the values below are diagnostic.
+
+## Coordinate conventions
+
+- Landmarks are 2D, in **normalized image coordinates** (0..1), origin top-left,
+  x right, y down, **after un-mirroring** the front-camera image.
+- The subject faces the camera. In an un-mirrored image the subject's **left**
+  leg therefore appears on the **right** side of the image (larger x).
+- Left/Right always refer to the **subject's anatomical side**.
+- Angles are in **degrees**.
+
+---
+
+## 1. Frontal Plane Projection Angle (FPPA)
+
+### 1.1 What we measure, and what we do not
+
+Two radiographic angles describe frontal-plane knee alignment:
+
+| Angle | Defined by | Typical value |
+|---|---|---|
+| **Mechanical HKA** | Femoral head centre → knee centre → ankle centre | ≈ 180° (straight line) |
+| **Anatomical femorotibial angle (aTFA / AFT)** | Femoral shaft axis vs tibial shaft axis | ≈ 173–175° lateral angle |
+
+They differ because the femoral anatomical (shaft) axis is offset from the
+femoral mechanical axis by about 6° (±1°) [R5, R6].
+
+**Our metric is neither of them.** It is a **keypoint-based FPPA, a 2D
+approximation of the mechanical axis**:
+
+- The pose model gives joint-centre estimates (hip, knee, ankle), not bone
+  contours, so a shaft axis — and therefore the AFT — cannot be measured.
+- The BlazePose "hip" keypoint is a learned, surface-based estimate of an
+  internal point. Its exact anatomical definition is not published, and no
+  study was found that validates it against a marker-based hip joint centre.
+  Other pose models show systematic hip/knee joint-centre offsets of
+  ~30–50 mm versus marker-based capture [R7].
+- It is a 2D **projection** of a **dynamic** posture. During a squat it mixes
+  hip adduction, femoral rotation and knee abduction; it is not a static
+  skeletal alignment. Even marker-based 2D FPPA explains only part of 3D knee
+  valgus [R1, R3].
+
+### 1.2 Formula
+
+Given the hip `H`, knee `K` and ankle `A` of one leg:
+
+```
+femur = K − H
+tibia = A − K
+
+cross = femur.x · tibia.y − femur.y · tibia.x     (2D cross product, z-component)
+dot   = femur · tibia
+
+|FPPA| = atan2(|cross|, dot)                        (0° = straight leg)
+```
+
+`atan2(|cross|, dot)` is used instead of `acos(dot / (|femur|·|tibia|))`
+because it is numerically stable near 0° and 180° and needs no normalisation.
+
+The FPPA is the deviation of the knee from the straight hip–ankle line
+("deviation from 180°"): `FPPA = 180° − ∠HKA_interior`. Some studies (e.g. [R4])
+report the interior angle instead.
+
+### 1.3 Sign convention: valgus positive, varus negative
+
+- **Valgus (+):** the knee lies **medial** to the hip–ankle line (towards the
+  body midline, "knee caving in").
+- **Varus (−):** the knee lies **lateral** to the hip–ankle line.
+
+In image coordinates (y down), with the subject facing the camera:
+
+| Leg | Midline direction in image | `cross` when valgus | FPPA |
+|---|---|---|---|
+| Left (subject) | towards smaller x | negative | `−sign(cross) · |FPPA|` |
+| Right (subject) | towards larger x | positive | `+sign(cross) · |FPPA|` |
+
+When `cross = 0` (collinear points) the leg is straight and FPPA = 0°.
+
+> ⚠️ The literature does not agree on a sign. Gwynne & Curran [R3] report
+> valgus as **negative**. Always check the sign before comparing our values
+> with published ones.
+
+### 1.4 Edge cases
+
+| Case | Result | Reason |
+|---|---|---|
+| Collinear hip, knee, ankle | 0° | No deviation from the line. |
+| Femur or tibia length < 1e-6 (normalized units) | `NaN` | The angle is undefined; the frame is not evaluable. `NaN` instead of an exception because this runs on the per-frame hot path. |
+| Any input is `NaN` | `NaN` | Propagates naturally. |
+| Landmark visibility below threshold | not evaluated | Gated by the caller with `PoseFrame.IsVisible`. |
+
+### 1.5 Use relative values (ΔFPPA), not absolute ones
+
+```
+ΔFPPA = FPPA(frame) − FPPA(standing calibration)
+```
+
+Thresholds and feedback are applied to **ΔFPPA**; the absolute FPPA is shown
+only as an indicative value. Reasons:
+
+1. **Known absolute bias of MediaPipe/BlazePose.** Against Vicon, MediaPipe Pose
+   overestimated the absolute frontal-plane knee angle by ~19° (Bland–Altman
+   bias −19.28°), while the **change** from a reference instant agreed well
+   (bias 0.18°, error < 5°, r = 0.55–0.76). The authors recommend measuring
+   "as a change from a certain time point" [R4].
+2. **Our hip keypoint differs from the published marker sets** (ASIS [R2, R3],
+   femoral head centre [R5]). Absolute published values would carry an unknown
+   systematic offset; subtracting the standing baseline cancels most of it.
+3. **Individual alignment.** A subject's standing alignment is not 0°; ΔFPPA
+   measures how much the knee moves during the squat, independent of their
+   constitutional alignment.
+
+Calibration is implemented in Step 5 (squat session).
+
+---
+
+## References
+
+- **[R1]** Willson JD, Davis IS. *Utility of the frontal plane projection angle in
+  females with patellofemoral pain.* J Orthop Sports Phys Ther. 2008.
+  doi:10.2519/jospt.2008.2706
+- **[R2]** Munro A, Herrington L, Carolan M. *Reliability of 2-dimensional video
+  assessment of frontal-plane dynamic knee valgus during common athletic
+  screening tasks.* J Sport Rehabil. 2012;21(1):7–11.
+- **[R3]** Gwynne CR, Curran SA. *Quantifying frontal plane knee motion during
+  single limb squats: reliability and validity of 2-dimensional measures.*
+  Int J Sports Phys Ther. 2014;9(7):898–906. PMC4275194.
+  Markers: ASIS, midpoint of femoral condyles, midpoint of malleoli; valgus negative.
+- **[R4]** Asaeda M, Onishi T, Ito H, Miyahara S, Mikami Y. *Reliability and validity
+  of knee valgus angle calculation at single-leg drop landing by posture
+  estimation using machine learning.* Heliyon. 2024;10(17):e36338.
+  doi:10.1016/j.heliyon.2024.e36338
+- **[R5]** Review of lower-limb alignment: femoral mechanical axis at 6° ± 1° to the
+  anatomical axis; aTFA 173–175°. https://pmc.ncbi.nlm.nih.gov/articles/PMC8246117
+- **[R6]** Long-leg radiograph study: mean anatomical–mechanical femoral offset 6.4°
+  (SD 0.8, range 4.8–8.7°). https://pmc.ncbi.nlm.nih.gov/articles/PMC4287011
+- **[R7]** Needham L et al. *The accuracy of several pose estimation methods for 3D
+  joint centre localisation.* Sci Rep. 2021. PMC8526586.
+  (OpenPose, AlphaPose, DeepLabCut — not BlazePose.)

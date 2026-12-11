@@ -2,8 +2,8 @@
 
 ## Current status
 - **Last completed:** Step 0 — Project setup (commits 7e68543 → f02551d)
-- **In progress:** Step 1 — Core biomechanics + tests (data types done)
-- **Next action:** Step 1 — FPPA (femur vs tibia angle) with valgus(+)/varus(−) sign per leg + tests
+- **In progress:** Step 1 — Core biomechanics + tests (data types and FPPA done)
+- **Next action:** Step 1 — hip/knee/ankle distances, KASR, normalization by hip width + tests
 - **Blockers / notes:**
   - Unity console clean (0 errors, 0 warnings) as of 2026-12-10.
   - `Assets/Scenes/SampleScene.unity` is still the template scene; replace it with `_Project/Scenes/Main.unity` in Step 2.
@@ -22,6 +22,7 @@
 | 2026-12-10 | Code/docs in English, conversation in Spanish | International portfolio |
 | 2026-12-10 | Model-agnostic `BodyLandmark` enum (12 points) in Core; Pose layer maps BlazePose indices onto it | Core stays independent of the pose model |
 | 2026-12-10 | `PoseFrame` is a reusable class with a preallocated array; `Landmark` is a 2D readonly struct | Zero per-frame allocations; frontal-plane analysis only, model depth unreliable |
+| 2026-12-11 | FPPA defined as a keypoint-based 2D approximation of the mechanical axis (not HKA, not AFT); thresholds applied to ΔFPPA vs standing calibration | BlazePose hip keypoint ≠ femoral head centre or ASIS; MediaPipe absolute valgus biased ~19° vs Vicon but change agrees (Asaeda 2024). See Docs/metrics.md |
 
 ## Steps
 
@@ -34,10 +35,10 @@ settings (IL2CPP, ARM64, portrait, API 26+), CLAUDE.md, README, ROADMAP.
 - [x] Folder structure under `Assets/_Project` (commit 8a2ae00).
 - [x] `VarusValgus.Core` asmdef (`noEngineReferences: true`) and `VarusValgus.Core.Tests.EditMode` asmdef + smoke test `AssemblySetupTests` (commit 4bf5bc6).
 - [x] Landmark/pose data types (`Landmark`, `BodyLandmark`, `PoseFrame`, `LegSide`) + `PoseFrameTests`.
-- [ ] FPPA (femur vs tibia angle) with valgus(+)/varus(−) sign per leg.
+- [x] FPPA (femur vs tibia angle) with valgus(+)/varus(−) sign per leg — `FppaCalculator` + `FppaCalculatorTests`.
 - [ ] Hip/knee/ankle distances, KASR, normalization by hip width.
 - [ ] One Euro Filter; confidence gating.
-- [ ] Docs/metrics.md with formulas, sign convention and references.
+- [ ] Docs/metrics.md with formulas, sign convention and references (FPPA section done; extend per metric).
 
 **Done when:** all EditMode tests pass (hand-calculated + edge cases).
 
